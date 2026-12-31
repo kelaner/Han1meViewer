@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.work.WorkManager
 import androidx.work.await
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.crashlytics.crashlytics
 import com.google.firebase.crashlytics.setCustomKeys
 import com.yenaly.han1meviewer.constant.FirebaseConstants
@@ -85,12 +86,15 @@ class AppSession @Inject constructor(
                     workManager.pruneWork().await()
                 }
 
+                val firebaseAvailable = FirebaseApp.getApps(context).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
                 scope.launch {
                     sessionStore.isLoggedIn.collect { isLogin ->
                         Log.d("LoginState", "isLogin: $isLogin")
                         if (!isLogin) _csrfToken.value = null
-                        Firebase.crashlytics.setCustomKeys {
-                            key(FirebaseConstants.LOGIN_STATE, isLogin)
+                        if (firebaseAvailable) {
+                            Firebase.crashlytics.setCustomKeys {
+                                key(FirebaseConstants.LOGIN_STATE, isLogin)
+                            }
                         }
                     }
                 }
@@ -104,8 +108,10 @@ class AppSession @Inject constructor(
                     HanimeDownloadWorker.getRunningWorkInfoCount(context).collect { count ->
                         Log.d(HanimeDownloadWorker.TAG, "getRunningWorkInfoCount: $count")
                         _runningWorkInfoCountFlow.value = count
-                        Firebase.crashlytics.setCustomKeys {
-                            key(FirebaseConstants.RUNNING_DOWNLOAD_WORK_COUNT, count)
+                        if (firebaseAvailable) {
+                            Firebase.crashlytics.setCustomKeys {
+                                key(FirebaseConstants.RUNNING_DOWNLOAD_WORK_COUNT, count)
+                            }
                         }
                     }
                 }

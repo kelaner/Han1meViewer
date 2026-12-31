@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import com.yenaly.han1meviewer.BuildConfig
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.DatabaseRepo
 import com.yenaly.han1meviewer.logic.entity.CheckInRecordEntity
@@ -23,7 +24,7 @@ import java.time.format.DateTimeFormatter
 class CheckInWidgetProvider : AppWidgetProvider() {
 
     companion object {
-        const val ACTION_CHECK_IN = "com.yenaly.han1meviewer.ACTION_WIDGET_CHECK_IN"
+        const val ACTION_CHECK_IN = "${BuildConfig.APPLICATION_ID}.ACTION_WIDGET_CHECK_IN"
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)

@@ -13,14 +13,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -40,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,7 +52,6 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.download.DownloadGroupEntity
 import com.yenaly.han1meviewer.logic.entity.download.HanimeDownloadEntity
 import com.yenaly.han1meviewer.logic.entity.download.VideoWithCategories
-import com.yenaly.han1meviewer.logic.model.DownloadHeaderNode
 import com.yenaly.han1meviewer.logic.model.DownloadItemNode
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
@@ -113,12 +117,15 @@ fun DownloadScreen(
     var downloadedGroupExpandedState by rememberSaveable(stateSaver = intBooleanMapSaver()) {
         mutableStateOf(emptyMap())
     }
-    val downloadedLazyListState = rememberSaveable(saver = LazyListState.Saver) {
-        LazyListState()
-    }
+    val downloadedGroupedState = rememberLazyGridState()
+    val downloadedFlatState = rememberLazyGridState()
+    var showGroupedDownloads by rememberSaveable { mutableStateOf(true) }
+    var showDownloadGrid by rememberSaveable { mutableStateOf(false) }
+    val downloadAuthors = rememberDownloadedMetadata(downloadedItems)
+        .mapNotNull { (id, metadata) -> metadata.author?.let { id to it } }
+        .toMap()
     val scope = rememberCoroutineScope()
     var createGroupDialogVisible by remember { mutableStateOf(false) }
-    var downloadedHeaderNodes by remember { mutableStateOf<List<DownloadHeaderNode>>(emptyList()) }
     var multiSelectMode by remember { mutableStateOf(false) }
     var selectedVideoIds by remember { mutableStateOf(setOf<Int>()) }
     var pendingBatchMove by remember { mutableStateOf(false) }
@@ -131,47 +138,43 @@ fun DownloadScreen(
     val displayGroups = downloadedGroups.toDisplayGroups()
 
     val filteredDownloadedItems =
-        remember(downloadedItems, searchQuery, sort) {
+        remember(downloadedItems, searchQuery, sort, downloadAuthors) {
             val filtered = if (searchQuery.isBlank()) {
                 downloadedItems
             } else {
                 val normalizedQuery = searchQuery.toSimplified()
                 downloadedItems.filter {
                     it.video.title.toSimplified().contains(normalizedQuery, ignoreCase = true) ||
-                        it.video.videoCode.contains(searchQuery, ignoreCase = true)
+                        it.video.videoCode.contains(searchQuery, ignoreCase = true) ||
+                        downloadAuthors[it.video.id]?.toSimplified()
+                            ?.contains(normalizedQuery, ignoreCase = true) == true
                 }
             }
-            filtered.sortedWith(downloadSortComparator(sort))
+            filtered.sortedWith(downloadSortComparator(sort, downloadAuthors))
         }
 
-    val downloadedNodes =
-        remember(filteredDownloadedItems, displayGroups, collapseDownloadedGroup, downloadedHeaderNodes, downloadedGroupExpandedState, searchQuery) {
-            val groupIdToNameMap = displayGroups.associate { it.id to it.name }
-            when {
-                filteredDownloadedItems.isEmpty() -> {
-                    downloadedHeaderNodes = emptyList()
-                    emptyList()
-                }
-
-                searchQuery.isNotBlank() -> {
-                    downloadedHeaderNodes = emptyList()
-                    filteredDownloadedItems.map { DownloadItemNode(it, it.video.groupId) }
-                }
-
-                else -> {
-                    val newHeaders =
-                        filteredDownloadedItems.toNodeList(groupIdToNameMap, collapseDownloadedGroup)
-                    downloadedHeaderNodes = newHeaders.map { newHeader ->
-                        newHeader.copy(
-                            isExpanded = downloadedGroupExpandedState[newHeader.groupId]
-                                ?: downloadedHeaderNodes.firstOrNull { it.groupId == newHeader.groupId }?.isExpanded
-                                ?: !collapseDownloadedGroup
-                        )
-                    }
-                    downloadedHeaderNodes.toFlatNodeList()
-                }
-            }
+    val displayGrouped = showGroupedDownloads && searchQuery.isBlank()
+    val downloadedNodes = remember(
+        filteredDownloadedItems, displayGroups, collapseDownloadedGroup,
+        downloadedGroupExpandedState, displayGrouped,
+    ) {
+        if (displayGrouped) {
+            val groupNames = displayGroups.associate { it.id to it.name }
+            filteredDownloadedItems.toNodeList(groupNames, collapseDownloadedGroup).map { header ->
+                header.copy(
+                    isExpanded = downloadedGroupExpandedState[header.groupId] ?: header.isExpanded,
+                )
+            }.toFlatNodeList()
+        } else {
+            filteredDownloadedItems.map { DownloadItemNode(it, it.video.groupId) }
         }
+    }
+    val visibleVideoIds = remember(downloadedNodes) {
+        downloadedNodes.filterIsInstance<DownloadItemNode>().map { it.data.video.id }.toSet()
+    }
+    LaunchedEffect(visibleVideoIds) {
+        selectedVideoIds = selectedVideoIds.intersect(visibleVideoIds)
+    }
 
     val uiState = DownloadUiState(
         downloadingItems = downloadingItems,
@@ -187,15 +190,8 @@ fun DownloadScreen(
         when (event) {
             // 本地 UI 事件：Screen 自行处理
             is DownloadEvent.OnToggleGroup -> {
-                downloadedHeaderNodes = downloadedHeaderNodes.map {
-                    if (it.groupId == event.groupId) {
-                        val expanded = !it.isExpanded
-                        downloadedGroupExpandedState = downloadedGroupExpandedState + (it.groupId to expanded)
-                        it.copy(isExpanded = expanded)
-                    } else {
-                        it
-                    }
-                }
+                val expanded = downloadedGroupExpandedState[event.groupId] ?: !collapseDownloadedGroup
+                downloadedGroupExpandedState = downloadedGroupExpandedState + (event.groupId to !expanded)
             }
             is DownloadEvent.OnCreateGroupDialogChange -> createGroupDialogVisible = event.visible
             is DownloadEvent.OnPageChange -> {
@@ -275,22 +271,37 @@ fun DownloadScreen(
                         enabled = !uiState.multiSelectMode,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.baseline_sort_24),
-                            contentDescription = stringResource(R.string.sort_option),
+                            imageVector = Icons.Filled.Tune,
+                            contentDescription = stringResource(R.string.download_view_options),
                         )
                     }
                     DropdownMenu(
                         expanded = sortMenuExpanded && !uiState.multiSelectMode,
                         onDismissRequest = { sortMenuExpanded = false },
                     ) {
+                        DownloadViewOption(R.string.download_view_grouped, showGroupedDownloads) {
+                            showGroupedDownloads = true
+                            sortMenuExpanded = false
+                        }
+                        DownloadViewOption(R.string.download_view_all, !showGroupedDownloads) {
+                            showGroupedDownloads = false
+                            sortMenuExpanded = false
+                        }
+                        HorizontalDivider()
+                        DownloadViewOption(R.string.download_view_list, !showDownloadGrid) {
+                            showDownloadGrid = false
+                            sortMenuExpanded = false
+                        }
+                        DownloadViewOption(R.string.download_view_grid, showDownloadGrid) {
+                            showDownloadGrid = true
+                            sortMenuExpanded = false
+                        }
+                        HorizontalDivider()
                         DownloadSort.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(option.labelRes)) },
-                                onClick = {
-                                    sort = option
-                                    sortMenuExpanded = false
-                                },
-                            )
+                            DownloadViewOption(option.labelRes, sort == option) {
+                                sort = option
+                                sortMenuExpanded = false
+                            }
                         }
                     }
                 }
@@ -405,7 +416,9 @@ fun DownloadScreen(
 
                     else -> DownloadedScreen(
                         uiState = uiState,
-                        listState = downloadedLazyListState,
+                        gridState = if (displayGrouped) downloadedGroupedState else downloadedFlatState,
+                        gridLayout = showDownloadGrid,
+                        authors = downloadAuthors,
                         onEvent = handleEvent,
                     )
                 }
@@ -450,6 +463,21 @@ fun DownloadScreen(
             onDismiss = { pendingBatchMoveConfirm = null },
         )
     }
+}
+
+@Composable
+private fun DownloadViewOption(labelRes: Int, selected: Boolean, onClick: () -> Unit) {
+    DownloadViewOption(stringResource(labelRes), selected, onClick)
+}
+
+@Composable
+private fun DownloadViewOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(label) },
+        onClick = onClick,
+        trailingIcon = if (selected) {{ Icon(Icons.Filled.Check, contentDescription = null) }} else null,
+        modifier = Modifier.semantics { this.selected = selected },
+    )
 }
 
 @Preview(showBackground = true)

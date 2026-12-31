@@ -24,6 +24,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.crashlytics.crashlytics
 import com.yenaly.han1meviewer.constant.EMPTY_STRING
 import com.yenaly.han1meviewer.constant.FILE_PROVIDER_AUTHORITY
@@ -136,10 +137,12 @@ class HUpdateWorker @AssistedInject constructor(
             // 日志与 Crashlytics 里保留完整诊断（状态码 + 响应体片段），
             // 通告栏里只放翻译好的具体原因
             error.printStackTrace()
-            val diagnostic = HUpdater.errorDetail(error)
-            Firebase.crashlytics.recordException(
-                if (diagnostic != null) IllegalStateException(diagnostic, error) else error
-            )
+            if (FirebaseApp.getApps(context).any { it.name == FirebaseApp.DEFAULT_APP_NAME }) {
+                val diagnostic = HUpdater.errorDetail(error)
+                Firebase.crashlytics.recordException(
+                    if (diagnostic != null) IllegalStateException(diagnostic, error) else error
+                )
+            }
             file.delete()
             cancelDownloadNotification()
             showFailureNotification(error)

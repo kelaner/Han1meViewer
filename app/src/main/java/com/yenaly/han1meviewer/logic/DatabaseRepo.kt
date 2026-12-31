@@ -19,9 +19,15 @@ import com.yenaly.han1meviewer.logic.entity.download.HanimeDownloadEntity
 import com.yenaly.han1meviewer.logic.model.SearchOption
 import com.yenaly.han1meviewer.logic.state.DownloadState
 import com.yenaly.han1meviewer.util.ext.applicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
@@ -269,6 +275,17 @@ object DatabaseRepo {
         /** 供需要批量写入的导入流程使用 */
         internal val dao get() = hanimeDownloadDao
         private val downloadGroupDao = DownloadDatabase.instance.downloadGroupDao
+
+        val downloadedVideoCodes by lazy {
+            hanimeDownloadDao.observeDownloadedVideoCodes()
+                .map { it.toSet() }
+                .stateIn(
+                    CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                    SharingStarted.WhileSubscribed(5_000),
+                    emptySet(),
+                )
+        }
+
         fun loadAllDownloadingHanime() =
             hanimeDownloadDao.loadAllDownloadingHanime()
 

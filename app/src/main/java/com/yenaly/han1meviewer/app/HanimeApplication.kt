@@ -14,6 +14,7 @@ import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.developer.crashx.config.CrashConfig
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.analytics.analytics
 import com.google.firebase.crashlytics.crashlytics
 import com.google.firebase.crashlytics.setCustomKeys
@@ -176,6 +177,10 @@ class HanimeApplication : BaseApplication(), SingletonImageLoader.Factory, Confi
     }
 
     private fun initFirebase() {
+        if (FirebaseApp.initializeApp(this) == null) {
+            appSession.getLatestVersion(delayMillis = 200)
+            return
+        }
         // 用于处理 Firebase Analytics 初始化
         Firebase.analytics.setAnalyticsCollectionEnabled(Preferences.isAnalyticsEnabled)
         // 用于处理 Firebase Crashlytics 初始化

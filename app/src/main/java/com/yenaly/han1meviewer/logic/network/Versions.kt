@@ -13,8 +13,18 @@ import java.io.File
 val Context.updateFile: File get() = File(applicationContext.cacheDir, "update.apk")
 
 fun checkNeedUpdate(versionName: String): Boolean {
-    val latestVersionCode = versionName.substringAfter("+", "").toIntOrNull() ?: Int.MAX_VALUE
-    return BuildConfig.VERSION_CODE < latestVersionCode
+    val latestVersionCode = versionName.substringAfter("+", "").toIntOrNull()
+    if (latestVersionCode != null) return BuildConfig.VERSION_CODE < latestVersionCode
+
+    val latest = versionName.removePrefix("v").split('.').map { it.toIntOrNull() ?: return false }
+    val current = BuildConfig.VERSION_NAME.substringBefore('-').split('.')
+        .map { it.toIntOrNull() ?: return BuildConfig.DEBUG }
+    for (index in 0 until maxOf(current.size, latest.size)) {
+        val localPart = current.getOrElse(index) { 0 }
+        val remotePart = latest.getOrElse(index) { 0 }
+        if (localPart != remotePart) return localPart < remotePart
+    }
+    return false
 }
 
 internal fun Context.getUpdateIfExists(latest: Latest): File? {

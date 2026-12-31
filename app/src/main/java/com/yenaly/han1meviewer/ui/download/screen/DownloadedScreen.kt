@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
@@ -51,7 +53,8 @@ import com.yenaly.han1meviewer.logic.model.DownloadHeaderNode
 import com.yenaly.han1meviewer.logic.model.DownloadItemNode
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
-import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
+import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeDownloadedGroups
 import com.yenaly.han1meviewer.ui.component.preview.fakeDownloadedNodes
@@ -69,8 +72,10 @@ import com.yenaly.han1meviewer.ui.download.model.DownloadUiState
 @Composable
 fun DownloadedScreen(
     uiState: DownloadUiState,
-    listState: LazyListState,
+    gridState: LazyGridState,
     onEvent: (DownloadEvent) -> Unit,
+    gridLayout: Boolean = false,
+    authors: Map<Int, String> = emptyMap(),
 ) {
     var pendingRename by remember { mutableStateOf<DownloadHeaderNode?>(null) }
     var pendingMoveVideo by remember { mutableStateOf<VideoWithCategories?>(null) }
@@ -142,18 +147,25 @@ fun DownloadedScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(if (gridLayout) rememberVideoGridColumns() else 1),
             modifier = Modifier.fillMaxSize(),
-            state = listState,
+            state = gridState,
             contentPadding = PaddingValues(bottom = listBottomPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(uiState.downloadedNodes, key = {
-                when (it) {
-                    is DownloadHeaderNode -> "header-${it.groupId}"
-                    is DownloadItemNode -> "item-${it.parentKey}-${it.data.video.id}"
-                }
-            }) { node ->
+            items(
+                items = uiState.downloadedNodes,
+                key = {
+                    when (it) {
+                        is DownloadHeaderNode -> "header-${it.groupId}"
+                        is DownloadItemNode -> "item-${it.data.video.id}"
+                    }
+                },
+                span = { GridItemSpan(if (it is DownloadHeaderNode) maxLineSpan else 1) },
+                contentType = { it is DownloadHeaderNode },
+            ) { node ->
                 when (node) {
                     is DownloadHeaderNode -> {
                         DownloadGroupHeader(
@@ -174,6 +186,8 @@ fun DownloadedScreen(
                         val isSelected = videoId in uiState.selectedVideoIds
                         DownloadedVideoCard(
                             item = node.data,
+                            gridLayout = gridLayout,
+                            author = authors[node.data.video.id],
                             onOpenVideo = {
                                 if (!uiState.multiSelectMode) {
                                     onEvent(DownloadEvent.OnOpenDownloadedVideo(node.data))
@@ -372,7 +386,7 @@ private fun DownloadedScreenPreview() {
                 displayGroups = fakeDownloadedGroups,
                 multiSelectMode = true,
             ),
-            listState = rememberLazyListState(),
+            gridState = rememberLazyGridState(),
             onEvent = {},
         )
     }
@@ -387,7 +401,7 @@ private fun DownloadedScreenEmptyPreview() {
                 downloadedNodes = emptyList(),
                 displayGroups = emptyList(),
             ),
-            listState = rememberLazyListState(),
+            gridState = rememberLazyGridState(),
             onEvent = {},
         )
     }

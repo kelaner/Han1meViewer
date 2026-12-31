@@ -35,10 +35,14 @@ android {
 
 
     defaultConfig {
-        applicationId = "com.yenaly.han1meviewer"
+        applicationId = "com.kelaner.hani"
         minSdk = property("min.sdk")?.toString()?.toIntOrNull()
         targetSdk = property("target.sdk")?.toString()?.toIntOrNull()
-        val (code, name) = createVersion(major = 1, minor = 7, patch = 7)
+        val (code, name) = if (source == Config.Version.RELEASE) {
+            26123117 to "1.7.7.1"
+        } else {
+            createVersion(major = 1, minor = 7, patch = 7)
+        }
         versionCode = code
         versionName = name
 
@@ -54,10 +58,10 @@ android {
     }
     signingConfigs {
         create("release") {
-            storeFile = file(System.getenv("HOME") + "/.android/keystore.jks")
+            storeFile = file(System.getenv("KEYSTORE_FILE") ?: (System.getenv("HOME") + "/.android/keystore.jks"))
             storePassword = System.getenv("KEYSTORE_PASSWORD")
             keyAlias = System.getenv("KEY_ALIAS")
-            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            keyPassword = System.getenv("KEY_PASSWORD") ?: storePassword
         }
     }
 
@@ -148,7 +152,8 @@ hilt {
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
-            val apkName = "Han1meViewer-v${output.versionName.get()}.apk"
+            val abiSuffix = if (variant.buildType == "release") "-arm64-v8a" else ""
+            val apkName = "HANi-${output.versionName.get()}$abiSuffix.apk"
             (output as VariantOutputImpl).outputFileName = apkName
         }
     }

@@ -30,6 +30,7 @@ import coil3.compose.AsyncImage
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.CreatorSort
 import com.yenaly.han1meviewer.logic.model.CreatorUploadingItem
+import com.yenaly.han1meviewer.ui.component.video.DownloadedBadge
 import com.yenaly.han1meviewer.ui.component.video.SelectableTag
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 
@@ -93,6 +94,10 @@ internal fun CreatorUploadingCard(
                     placeholder = painterResource(R.drawable.h_chan_loading),
                     error = painterResource(R.drawable.h_chan_load_failed),
                     fallback = painterResource(R.drawable.h_chan_load_failed),
+                )
+                DownloadedBadge(
+                    videoCode = item.videoCode,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
                 )
                 Box(
                     modifier = Modifier

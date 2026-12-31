@@ -26,7 +26,7 @@ interface HGitHubService {
      * 与 `x-ratelimit-*` 响应头，从而区分「限额耗尽 / Token 失效 / 权限不足 / 服务端故障」
      * 并给出对应提示。
      */
-    @GET("releases/latest")
+    @GET("https://api.github.com/repos/kelaner/Han1meViewer/releases/latest")
     suspend fun getLatestVersion(): Response<Release>
 
     /**

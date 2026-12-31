@@ -17,10 +17,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -67,6 +69,7 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeVideoIntroduction
 import com.yenaly.han1meviewer.ui.component.settings.PawSwitch
+import com.yenaly.han1meviewer.ui.component.video.DownloadedBadge
 import com.yenaly.han1meviewer.ui.library.screen.BatchQualityDialog
 import com.yenaly.han1meviewer.ui.library.screen.runWithDownloadPermissions
 import com.yenaly.han1meviewer.worker.BatchDownloadHelper
@@ -215,15 +218,23 @@ internal fun PlaylistBottomSheet(
                                 modifier = Modifier.padding(end = 10.dp),
                             )
                         }
-                        AsyncImage(
-                            model = item.coverUrl,
-                            contentDescription = item.title,
+                        Box(
                             modifier = Modifier
                                 .width(100.dp)
                                 .height(66.dp)
                                 .clip(RoundedCornerShape(10.dp)),
-                            contentScale = ContentScale.Crop,
-                        )
+                        ) {
+                            AsyncImage(
+                                model = item.coverUrl,
+                                contentDescription = item.title,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                            )
+                            DownloadedBadge(
+                                videoCode = item.videoCode,
+                                modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
+                            )
+                        }
                         Column(
                             modifier = Modifier
                                 .weight(1f)

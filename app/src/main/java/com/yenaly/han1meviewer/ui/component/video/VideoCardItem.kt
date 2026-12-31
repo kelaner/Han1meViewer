@@ -103,6 +103,11 @@ fun VideoCardItem(
                         contentScale = ContentScale.FillWidth,
                     )
 
+                    DownloadedBadge(
+                        videoCode = videoItem.videoCode,
+                        modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
+                    )
+
                     if (isWatched) {
                         Box(
                             modifier = Modifier

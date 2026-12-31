@@ -83,6 +83,7 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
+import com.yenaly.han1meviewer.ui.component.video.DownloadedBadge
 import com.yenaly.han1meviewer.ui.component.video.SelectableTag
 import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
@@ -612,6 +613,10 @@ private fun WatchHistoryCard(
                     contentDescription = history.title,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
+                )
+                DownloadedBadge(
+                    videoCode = history.videoCode,
+                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
                 )
                 if (progressMinutes > 0) {
                     Surface(

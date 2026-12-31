@@ -39,6 +39,7 @@ import com.yenaly.han1meviewer.ui.component.layout.PageIndicator
 import com.yenaly.han1meviewer.ui.component.list.AutoScrollEffect
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHeroItems
+import com.yenaly.han1meviewer.ui.component.video.DownloadedBadge
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
 import com.yenaly.han1meviewer.ui.home.model.HomeHeroItem
 
@@ -104,6 +105,12 @@ fun BannerCarousel(
                             placeholder = painterResource(R.drawable.h_chan_loading),
                             error = painterResource(R.drawable.h_chan_load_failed)
                         )
+                        item.videoCode?.let { videoCode ->
+                            DownloadedBadge(
+                                videoCode = videoCode,
+                                modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
+                            )
+                        }
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)

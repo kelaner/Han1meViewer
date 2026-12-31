@@ -34,6 +34,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHeroItems
+import com.yenaly.han1meviewer.ui.component.video.DownloadedBadge
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
 import com.yenaly.han1meviewer.ui.home.model.HomeHeroItem
 
@@ -135,6 +136,12 @@ private fun HeroQueueItem(
                 error = painterResource(R.drawable.h_chan_load_failed),
                 contentScale = ContentScale.Crop
             )
+            item.videoCode?.let { videoCode ->
+                DownloadedBadge(
+                    videoCode = videoCode,
+                    modifier = Modifier.align(Alignment.TopStart).padding(2.dp),
+                )
+            }
         }
         Spacer(Modifier.width(10.dp))
         Text(

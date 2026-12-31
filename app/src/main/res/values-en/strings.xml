@@ -1394,4 +1394,11 @@ Recommendations are as follows:\n
     <string name="batch_download_result">Queued %1$d, skipped %2$d, failed %3$d</string>
     <string name="batch_download_already_running">A batch download job is already queuing items</string>
     <string name="batch_download_no_selection">Select at least one video first</string>
+    <string name="download_unknown_author">Unknown author</string>
+    <string name="download_view_options">View &amp; sort</string>
+    <string name="download_view_grouped">Grouped</string>
+    <string name="download_view_all">All videos</string>
+    <string name="download_view_list">List view</string>
+    <string name="download_view_grid">Grid view</string>
+    <string name="download_sort_author">By author</string>
 </resources>

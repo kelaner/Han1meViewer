@@ -1,7 +1,9 @@
 package com.yenaly.han1meviewer.logic
 
 import android.util.Log
+import com.google.firebase.FirebaseApp
 import com.google.firebase.database.FirebaseDatabase
+import com.yenaly.han1meviewer.util.ext.applicationContext
 import com.yenaly.han1meviewer.constant.FIREBASE_REALTIME_DATABASE
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.model.Announcement
@@ -23,6 +25,9 @@ object AnnouncementRepo {
         val dismissedAt = Preferences.announcementDismissTime
         if (System.currentTimeMillis() - dismissedAt < DISMISS_COOLDOWN_MILLIS) return emptyList()
 
+        if (FirebaseApp.getApps(applicationContext).none { it.name == FirebaseApp.DEFAULT_APP_NAME }) {
+            return emptyList()
+        }
         return suspendCancellableCoroutine { continuation ->
             database.getReference("announcements").get()
                 .addOnSuccessListener { snapshot ->

@@ -179,7 +179,7 @@ object HUpdater {
     private suspend fun checkReleaseChannel(): Latest? {
         val ver = requestLatestRelease()
         if (!checkNeedUpdate(ver.tagName)) return null
-        val asset = ver.assets.firstOrNull()
+        val asset = ver.assets.firstOrNull { it.browserDownloadURL.endsWith(".apk", ignoreCase = true) }
         if (asset == null) {
             // Release 存在但没有上传安装包
             Log.w(TAG, "Release ${ver.tagName} 没有任何可下载的 asset")

@@ -1370,4 +1370,11 @@ hanime1.me以外のドメインは、特定の時間帯にhanime1.meにリダイ
     <string name="batch_download_failed">失敗</string>
     <string name="batch_download_already_running">別の一括ダウンロードをキューに追加中です。しばらくお待ちください</string>
     <string name="batch_download_no_selection">ダウンロードする動画を選択してください</string>
+    <string name="download_unknown_author">作者不明</string>
+    <string name="download_view_options">表示と並び替え</string>
+    <string name="download_view_grouped">グループ表示</string>
+    <string name="download_view_all">すべての動画</string>
+    <string name="download_view_list">リスト表示</string>
+    <string name="download_view_grid">グリッド表示</string>
+    <string name="download_sort_author">作者順</string>
 </resources>

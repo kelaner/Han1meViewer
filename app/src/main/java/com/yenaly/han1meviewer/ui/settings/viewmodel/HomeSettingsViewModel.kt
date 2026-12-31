@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.analytics.analytics
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.app.HanimeApplication
@@ -206,7 +207,9 @@ class HomeSettingsViewModel @Inject constructor(
 
     fun setAnalyticsEnabled(enabled: Boolean) {
         updateSettings { it.copy(misc = it.misc.copy(analyticsEnabled = enabled)) }
-        Firebase.analytics.setAnalyticsCollectionEnabled(enabled)
+        if (FirebaseApp.getApps(context).any { it.name == FirebaseApp.DEFAULT_APP_NAME }) {
+            Firebase.analytics.setAnalyticsCollectionEnabled(enabled)
+        }
     }
 
     fun setFakeLauncherIcon(alias: String) {

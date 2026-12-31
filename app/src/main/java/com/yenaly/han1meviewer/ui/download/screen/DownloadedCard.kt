@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +22,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -140,7 +142,25 @@ fun DownloadedVideoCard(
     isMultiSelect: Boolean = false,
     isSelected: Boolean = false,
     onToggleSelect: (() -> Unit)? = null,
+    gridLayout: Boolean = false,
+    author: String? = null,
 ) {
+    if (gridLayout) {
+        DownloadedGridCard(
+            item = item,
+            onOpenVideo = onOpenVideo,
+            onLocalPlayback = onLocalPlayback,
+            onExternalPlayback = onExternalPlayback,
+            onDeleteVideo = onDeleteVideo,
+            onMoveGroup = onMoveGroup,
+            isMultiSelect = isMultiSelect,
+            isSelected = isSelected,
+            onToggleSelect = onToggleSelect,
+            author = author,
+        )
+        return
+    }
+
     val addedTime = if (!LocalInspectionMode.current) {
         remember(item.video.addDate) {
             Instant.fromEpochMilliseconds(item.video.addDate)
@@ -218,6 +238,7 @@ fun DownloadedVideoCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    DownloadedAuthor(author)
                     Text(
                         text = addedTime,
                         style = MaterialTheme.typography.bodySmall,
@@ -314,6 +335,97 @@ fun DownloadedVideoCard(
                         )
                         Text(stringResource(R.string.local_playback))
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadedAuthor(author: String?) {
+    Text(
+        text = author ?: stringResource(R.string.download_unknown_author),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun DownloadedGridCard(
+    item: VideoWithCategories,
+    onOpenVideo: () -> Unit,
+    onLocalPlayback: () -> Unit,
+    onExternalPlayback: () -> Unit,
+    onDeleteVideo: () -> Unit,
+    onMoveGroup: () -> Unit,
+    isMultiSelect: Boolean = false,
+    isSelected: Boolean = false,
+    onToggleSelect: (() -> Unit)? = null,
+    author: String?,
+) {
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = { if (isMultiSelect) onToggleSelect?.invoke() else onOpenVideo() },
+                onLongClick = if (isMultiSelect) null else onMoveGroup,
+            ),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Box {
+            AsyncImage(
+                model = item.video.coverUri ?: item.video.coverUrl,
+                contentDescription = null,
+                placeholder = painterResource(R.drawable.h_chan_loading),
+                error = painterResource(R.drawable.h_chan_load_failed),
+                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                contentScale = ContentScale.Crop,
+            )
+            if (isMultiSelect) {
+                Surface(
+                    modifier = Modifier.align(Alignment.TopStart).padding(4.dp),
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                ) {
+                    Checkbox(
+                        checked = isSelected,
+                        onCheckedChange = { onToggleSelect?.invoke() },
+                    )
+                }
+            }
+        }
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = item.video.title,
+                style = MaterialTheme.typography.titleSmall,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            DownloadedAuthor(author)
+            Text(
+                text = "${item.video.quality} · ${item.video.length.formatFileSizeV2()}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (!isMultiSelect) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                IconButton(onClick = onDeleteVideo, modifier = Modifier.weight(1f)) {
+                    Icon(painterResource(R.drawable.ic_baseline_delete_24), stringResource(R.string.delete))
+                }
+                IconButton(onClick = onExternalPlayback, modifier = Modifier.weight(1f)) {
+                    Icon(painterResource(R.drawable.ic_ext_link), stringResource(R.string.ext_player))
+                }
+                IconButton(onClick = onLocalPlayback, modifier = Modifier.weight(1f)) {
+                    Icon(painterResource(R.drawable.ic_baseline_play_arrow_24), stringResource(R.string.local_playback))
                 }
             }
         }

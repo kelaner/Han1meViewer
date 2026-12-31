@@ -25,16 +25,41 @@ enum class DownloadSort(@StringRes val labelRes: Int) {
 
     /** 首字母反排序（Z-A） */
     FIRST_LETTER_DESC(R.string.sort_by_alphabet_descending),
+
+    AUTHOR_ASC(R.string.download_sort_author),
 }
 
 /**
  * 生成对应排序方式的比较器。
  */
-fun downloadSortComparator(sort: DownloadSort): Comparator<VideoWithCategories> = when (sort) {
+fun downloadSortComparator(
+    sort: DownloadSort,
+    authors: Map<Int, String> = emptyMap(),
+): Comparator<VideoWithCategories> = when (sort) {
     DownloadSort.DATE_DESC -> compareByDescending { it.video.addDate }
     DownloadSort.DATE_ASC -> compareBy { it.video.addDate }
     DownloadSort.FIRST_LETTER_ASC -> firstLetterComparator()
     DownloadSort.FIRST_LETTER_DESC -> firstLetterComparator().reversed()
+    DownloadSort.AUTHOR_ASC -> authorComparator(authors)
+}
+
+private fun authorComparator(authors: Map<Int, String>): Comparator<VideoWithCategories> {
+    val collator = Collator.getInstance(Locale.CHINESE).apply {
+        strength = Collator.PRIMARY
+    }
+    return Comparator { a, b ->
+        val authorA = authors[a.video.id]?.takeIf { it.isNotBlank() }
+        val authorB = authors[b.video.id]?.takeIf { it.isNotBlank() }
+        when {
+            authorA == null && authorB != null -> 1
+            authorA != null && authorB == null -> -1
+            authorA != null && authorB != null -> {
+                val compared = collator.compare(authorA, authorB)
+                if (compared != 0) compared else collator.compare(a.video.title, b.video.title)
+            }
+            else -> collator.compare(a.video.title, b.video.title)
+        }
+    }
 }
 
 private fun firstLetterComparator(): Comparator<VideoWithCategories> {

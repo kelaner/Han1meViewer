@@ -87,10 +87,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.window.core.layout.WindowSizeClass
-import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
-import com.google.firebase.analytics.analytics
-import com.google.firebase.analytics.logEvent
+import com.yenaly.han1meviewer.util.analytics.HAnalytics
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.base.PermissionRequester
 import com.yenaly.han1meviewer.constant.FirebaseConstants
@@ -1241,10 +1239,11 @@ fun VideoRouteHostScreen(
                     title,
                     HKeyframeEntity.Keyframe(position = positionMs, prompt = null),
                 )
-                Firebase.analytics.logEvent(FirebaseAnalytics.Event.SELECT_CONTENT) {
-                    param(FirebaseAnalytics.Param.ITEM_ID, FirebaseConstants.H_KEYFRAMES)
-                    param(FirebaseAnalytics.Param.CONTENT_TYPE, FirebaseConstants.H_KEYFRAMES)
-                }
+                HAnalytics.logEvent(
+                    FirebaseAnalytics.Event.SELECT_CONTENT,
+                    FirebaseAnalytics.Param.ITEM_ID to FirebaseConstants.H_KEYFRAMES,
+                    FirebaseAnalytics.Param.CONTENT_TYPE to FirebaseConstants.H_KEYFRAMES,
+                )
                 dialog = null
             },
             onDismiss = { dialog = null },
