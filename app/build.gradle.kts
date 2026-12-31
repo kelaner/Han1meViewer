@@ -39,7 +39,7 @@ android {
         minSdk = property("min.sdk")?.toString()?.toIntOrNull()
         targetSdk = property("target.sdk")?.toString()?.toIntOrNull()
         val (code, name) = if (source == Config.Version.RELEASE) {
-            26123117 to "1.7.7.1"
+            26123119 to "1.7.7.3"
         } else {
             createVersion(major = 1, minor = 7, patch = 7)
         }

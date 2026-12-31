@@ -21,7 +21,7 @@ import com.yenaly.han1meviewer.util.ext.applicationContext
  */
 @Database(
     entities = [HanimeDownloadEntity::class, DownloadCategoryEntity::class, HanimeCategoryCrossRef::class, DownloadGroupEntity::class],
-    version = 5, exportSchema = false
+    version = 9, exportSchema = false
 )
 abstract class DownloadDatabase : RoomDatabase() {
 
@@ -30,13 +30,39 @@ abstract class DownloadDatabase : RoomDatabase() {
     abstract val downloadGroupDao: DownloadGroupDao
 
     companion object {
-        val instance by lazy {
-            Room.databaseBuilder(
-                applicationContext,
-                DownloadDatabase::class.java,
-                "download.db"
-            ).addMigrations(Migration1To2, Migration2To3, Migration3To4, Migration4To5).build()
+        val instance by lazy { open(applicationContext, "download.db") }
+
+        internal fun open(context: android.content.Context, name: String): DownloadDatabase =
+            Room.databaseBuilder(context, DownloadDatabase::class.java, name).addMigrations(
+                Migration1To2, Migration2To3, Migration3To4, Migration4To5,
+                Migration5To6, Migration6To7, Migration7To8, Migration8To9,
+            ).build()
+    }
+
+    object Migration5To6 : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `HanimeDownloadEntity` ADD COLUMN `author` TEXT")
+            db.execSQL("ALTER TABLE `HanimeDownloadEntity` ADD COLUMN `genre` TEXT")
+            db.execSQL("ALTER TABLE `HanimeDownloadEntity` ADD COLUMN `metadataResolved` INTEGER NOT NULL DEFAULT 0")
         }
+    }
+
+    object Migration6To7 : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `HanimeDownloadEntity` ADD COLUMN `uploadTime` TEXT")
+        }
+    }
+
+    object Migration7To8 : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `HanimeDownloadEntity` ADD COLUMN `availableQualities` TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE `HanimeDownloadEntity` ADD COLUMN `sourceRefreshedAt` INTEGER")
+        }
+    }
+
+    object Migration8To9 : Migration(8, 9) {
+        // Both release lines converge on the legacy HANi schema at version 9.
+        override fun migrate(db: SupportSQLiteDatabase) = Unit
     }
 
     object Migration1To2 : Migration(1, 2) {

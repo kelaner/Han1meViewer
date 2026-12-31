@@ -53,6 +53,7 @@ import com.yenaly.han1meviewer.logic.entity.download.DownloadGroupEntity
 import com.yenaly.han1meviewer.logic.entity.download.HanimeDownloadEntity
 import com.yenaly.han1meviewer.logic.entity.download.VideoWithCategories
 import com.yenaly.han1meviewer.logic.model.DownloadItemNode
+import com.yenaly.han1meviewer.logic.prefs.AppDataStore
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
@@ -119,8 +120,9 @@ fun DownloadScreen(
     }
     val downloadedGroupedState = rememberLazyGridState()
     val downloadedFlatState = rememberLazyGridState()
-    var showGroupedDownloads by rememberSaveable { mutableStateOf(true) }
-    var showDownloadGrid by rememberSaveable { mutableStateOf(false) }
+    val appSettings by AppDataStore.settings.state.collectAsStateWithLifecycle()
+    val showGroupedDownloads = appSettings.download.downloadedViewGrouped
+    val showDownloadGrid = appSettings.download.downloadedViewGrid
     val downloadAuthors = rememberDownloadedMetadata(downloadedItems)
         .mapNotNull { (id, metadata) -> metadata.author?.let { id to it } }
         .toMap()
@@ -280,20 +282,20 @@ fun DownloadScreen(
                         onDismissRequest = { sortMenuExpanded = false },
                     ) {
                         DownloadViewOption(R.string.download_view_grouped, showGroupedDownloads) {
-                            showGroupedDownloads = true
+                            setDownloadedViewGrouped(true)
                             sortMenuExpanded = false
                         }
                         DownloadViewOption(R.string.download_view_all, !showGroupedDownloads) {
-                            showGroupedDownloads = false
+                            setDownloadedViewGrouped(false)
                             sortMenuExpanded = false
                         }
                         HorizontalDivider()
                         DownloadViewOption(R.string.download_view_list, !showDownloadGrid) {
-                            showDownloadGrid = false
+                            setDownloadedViewGrid(false)
                             sortMenuExpanded = false
                         }
                         DownloadViewOption(R.string.download_view_grid, showDownloadGrid) {
-                            showDownloadGrid = true
+                            setDownloadedViewGrid(true)
                             sortMenuExpanded = false
                         }
                         HorizontalDivider()
@@ -462,6 +464,18 @@ fun DownloadScreen(
             },
             onDismiss = { pendingBatchMoveConfirm = null },
         )
+    }
+}
+
+private fun setDownloadedViewGrouped(grouped: Boolean) {
+    AppDataStore.settings.set { settings ->
+        settings.copy(download = settings.download.copy(downloadedViewGrouped = grouped))
+    }
+}
+
+private fun setDownloadedViewGrid(grid: Boolean) {
+    AppDataStore.settings.set { settings ->
+        settings.copy(download = settings.download.copy(downloadedViewGrid = grid))
     }
 }
 

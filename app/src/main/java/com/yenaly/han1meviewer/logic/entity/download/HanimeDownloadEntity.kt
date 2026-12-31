@@ -1,6 +1,7 @@
 package com.yenaly.han1meviewer.logic.entity.download
 
 import androidx.annotation.IntRange
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -88,6 +89,14 @@ data class HanimeDownloadEntity(
 
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
+    val author: String? = null,
+    val genre: String? = null,
+    val uploadTime: String? = null,
+    @ColumnInfo(defaultValue = "0")
+    val metadataResolved: Boolean = false,
+    @ColumnInfo(defaultValue = "''")
+    val availableQualities: String = "",
+    val sourceRefreshedAt: Long? = null,
 ) {
     /**
      * 下载进度

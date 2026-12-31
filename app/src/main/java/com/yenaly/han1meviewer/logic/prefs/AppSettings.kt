@@ -125,6 +125,10 @@ data class DownloadSettings(
     /** null 表示跟随视频标题语言 */
     val groupNameTraditional: Boolean? = null,
     val collapseDownloadedGroup: Boolean = false,
+    /** 已下载页是否按分组展示；false 时展示全部视频 */
+    val downloadedViewGrouped: Boolean = true,
+    /** 已下载页是否使用网格视图；false 时为列表视图 */
+    val downloadedViewGrid: Boolean = false,
 )
 
 @Serializable
